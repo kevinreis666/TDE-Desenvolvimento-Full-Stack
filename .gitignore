@@ -1,0 +1,19 @@
+# Maven / Java
+**/target/
+*.log
+
+# Runtime DB & Uploads
+backend/data/
+backend/uploads/
+
+# Node / Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
