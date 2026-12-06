@@ -1,0 +1,11 @@
+<router-outlet />
+<app-confirm-modal />
+
+<div class="at-toast-stack" aria-live="polite">
+  @for (t of toast.toasts(); track t.id) {
+    <div class="at-toast" [class]="'at-toast at-toast--' + t.type" role="status">
+      <span>{{ t.text }}</span>
+      <button type="button" class="at-toast-close" (click)="toast.dismiss(t.id)" aria-label="Fechar">&times;</button>
+    </div>
+  }
+</div>

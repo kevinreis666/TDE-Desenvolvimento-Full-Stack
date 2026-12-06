@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: avaliatech-postgres
+    environment:
+      POSTGRES_DB: avaliatech
+      POSTGRES_USER: avaliatech
+      POSTGRES_PASSWORD: avaliatech123
+    ports:
+      - "5432:5432"
+    volumes:
+      - avaliatech_pgdata:/var/lib/postgresql/data
+
+volumes:
+  avaliatech_pgdata:
