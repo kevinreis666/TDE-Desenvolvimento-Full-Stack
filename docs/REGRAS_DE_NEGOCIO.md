@@ -19,10 +19,11 @@ O **AvaliaTech** é uma plataforma acadêmica desenvolvida para a **UNIFAN (Cent
 | Cursos (criar, editar, excluir) | Sim | Não (`403`) |
 | Disciplinas (consultar/listar) | Sim | Sim |
 | Disciplinas (criar, editar, excluir) | Sim | Não (`403`) |
-| Questões (consultar/listar banco) | Sim | Sim |
-| Questões (criar) | Qualquer disciplina | Somente disciplinas às quais está associado |
-| Questões (editar/excluir) | Qualquer questão | Somente questões de sua própria autoria |
-| Avaliações (listar, consultar, editar, excluir, gerar PDF) | Todas as avaliações | Somente avaliações criadas por ele |
+| Questões (consultar/listar banco) | Todas as disciplinas | Somente disciplinas às quais está associado |
+| Questões (criar) | Não (`403`) | Somente disciplinas às quais está associado |
+| Questões (editar/excluir) | Não (`403`) | Somente questões de sua própria autoria |
+| Avaliações (consultar/listar/PDF) | Todas as avaliações (somente consulta) | Somente avaliações criadas por ele |
+| Avaliações (criar/editar/excluir) | Não (`403`) | Somente em disciplinas vinculadas / próprias avaliações |
 | Templates (listar, consultar, baixar arquivo) | Sim | Sim |
 | Templates (criar, editar, enviar/remover arquivo, excluir) | Sim | Não (`403`) |
 
@@ -47,12 +48,14 @@ O **AvaliaTech** é uma plataforma acadêmica desenvolvida para a **UNIFAN (Cent
 - Não é permitido alterar o `cursoId` de uma disciplina que já possua avaliações vinculadas (`409 Conflict`), preservando a coerência curso ↔ disciplina nas avaliações existentes.
 
 ### 3.4 Banco de Questões (`QuestaoService`)
-- **Vínculo obrigatório para `AUTOR`:** um usuário `AUTOR` só pode criar ou mover questões para disciplinas associadas ao seu cadastro (`403 Forbidden`).
+- **Vínculo obrigatório para `AUTOR`:** um usuário `AUTOR` só pode visualizar, criar ou mover questões nas disciplinas associadas ao seu cadastro (`403 Forbidden` em acesso direto por ID ou criação fora do vínculo; listagem e resumo filtrados automaticamente às disciplinas vinculadas).
 - **Múltipla escolha (`MULTIPLA_ESCOLHA`):** deve ter no mínimo **2 alternativas** e **exatamente 1 alternativa marcada como correta**; `respostaEsperada` é limpa automaticamente.
 - **Questão aberta (`ABERTA`):** alternativas são limpas e `respostaEsperada` (opcional) é armazenada para referência docente.
 - **Integridade com avaliações:** questões já utilizadas em avaliações **não podem ser excluídas** e **não podem mudar de disciplina** (`409 Conflict`).
 
 ### 3.5 Avaliações e PDF (`AvaliacaoService`, `PdfGeneratorService`)
+- Apenas usuários `AUTOR` podem criar, editar e excluir avaliações (`403 Forbidden` para `ADMIN`); o `ADMIN` possui acesso de consulta global (listagem, detalhes e PDF).
+- **Vínculo obrigatório para `AUTOR`:** o docente só pode criar ou editar avaliações em disciplinas às quais está associado (`403 Forbidden`).
 - A disciplina da avaliação deve pertencer ao curso selecionado (`400 Bad Request`).
 - Não é permitido vincular um **curso inativo** ou **template inativo** na criação ou ao alterar a seleção (mantém compatibilidade ao editar uma avaliação já ligada àquele mesmo curso/template).
 - Todas as questões da avaliação devem pertencer à mesma disciplina da avaliação, sem repetição de `questaoId` (`400 Bad Request`).

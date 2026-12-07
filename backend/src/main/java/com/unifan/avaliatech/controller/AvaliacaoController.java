@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -68,12 +69,14 @@ public class AvaliacaoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('AUTOR')")
     public ResponseEntity<AvaliacaoResponse> criar(@Valid @RequestBody AvaliacaoRequest request,
                                                    @AuthenticationPrincipal AuthenticatedUser currentUser) {
         return ResponseEntity.status(HttpStatus.CREATED).body(avaliacaoService.criar(request, currentUser));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('AUTOR')")
     public ResponseEntity<AvaliacaoResponse> atualizar(@PathVariable Long id,
                                                        @Valid @RequestBody AvaliacaoRequest request,
                                                        @AuthenticationPrincipal AuthenticatedUser currentUser) {
@@ -81,6 +84,7 @@ public class AvaliacaoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('AUTOR')")
     public ResponseEntity<Void> excluir(@PathVariable Long id,
                                         @AuthenticationPrincipal AuthenticatedUser currentUser) {
         avaliacaoService.excluir(id, currentUser);

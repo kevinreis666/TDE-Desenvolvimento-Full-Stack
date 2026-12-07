@@ -27,10 +27,11 @@ import { notifyApiError, triggerBlobDownload } from '../../core/utils/error-help
         </h1>
         <p class="at-welcome-sub">Bem-vindo ao AvaliaTech — gerencie cursos, disciplinas, questões e avaliações acadêmicas em um único painel.</p>
         <div class="at-welcome-cta">
-          <a routerLink="/avaliacoes" [queryParams]="{ novo: 'true' }" class="at-btn at-btn--primary at-btn--sm">+ Nova Avaliação</a>
           @if (auth.isAdmin()) {
-            <a routerLink="/cursos" [queryParams]="{ novo: 'true' }" class="at-btn at-btn--outline at-btn--sm">+ Novo Curso</a>
+            <a routerLink="/cursos" [queryParams]="{ novo: 'true' }" class="at-btn at-btn--primary at-btn--sm">+ Novo Curso</a>
+            <a routerLink="/avaliacoes" class="at-btn at-btn--outline at-btn--sm">Consultar Avaliações</a>
           } @else {
+            <a routerLink="/avaliacoes" [queryParams]="{ novo: 'true' }" class="at-btn at-btn--primary at-btn--sm">+ Nova Avaliação</a>
             <a routerLink="/questoes" [queryParams]="{ novo: 'true' }" class="at-btn at-btn--outline at-btn--sm">+ Nova Questão</a>
           }
         </div>
@@ -247,27 +248,37 @@ import { notifyApiError, triggerBlobDownload } from '../../core/utils/error-help
                   </span>
                   <span>Nova Disciplina</span>
                 </a>
-              }
-              <a routerLink="/questoes" [queryParams]="{ novo: 'true' }" class="at-quick-tile">
-                <span class="at-quick-tile-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                </span>
-                <span>Nova Questão</span>
-              </a>
-              <a routerLink="/avaliacoes" [queryParams]="{ novo: 'true' }" class="at-quick-tile">
-                <span class="at-quick-tile-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-                </span>
-                <span>Nova Avaliação</span>
-              </a>
-              @if (auth.isAdmin()) {
                 <a routerLink="/templates" class="at-quick-tile">
                   <span class="at-quick-tile-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
                   </span>
                   <span>Gerenciar Templates</span>
                 </a>
+                <a routerLink="/avaliacoes" class="at-quick-tile">
+                  <span class="at-quick-tile-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  </span>
+                  <span>Consultar Avaliações</span>
+                </a>
+                <a routerLink="/questoes" class="at-quick-tile">
+                  <span class="at-quick-tile-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  </span>
+                  <span>Consultar Questões</span>
+                </a>
               } @else {
+                <a routerLink="/questoes" [queryParams]="{ novo: 'true' }" class="at-quick-tile">
+                  <span class="at-quick-tile-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  </span>
+                  <span>Nova Questão</span>
+                </a>
+                <a routerLink="/avaliacoes" [queryParams]="{ novo: 'true' }" class="at-quick-tile">
+                  <span class="at-quick-tile-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                  </span>
+                  <span>Nova Avaliação</span>
+                </a>
                 <a routerLink="/cursos" class="at-quick-tile">
                   <span class="at-quick-tile-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>

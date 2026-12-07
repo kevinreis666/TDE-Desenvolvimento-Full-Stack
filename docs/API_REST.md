@@ -79,12 +79,12 @@ Base URL padrão em desenvolvimento: `http://localhost:8080/api`.
 
 | Método | Rota | Acesso | Descrição / Filtros |
 |---|---|---|---|
-| `GET` | `/api/questoes` | Autenticado | Lista paginada. Filtros: `disciplinaId`, `tipo`, `dificuldade`, `q`, `somenteMinhas` (`boolean`). |
-| `GET` | `/api/questoes/resumo` | Autenticado | Contadores `{ total, abertas, multiplaEscolha }`. |
-| `GET` | `/api/questoes/{id}` | Autenticado | Retorna questão com alternativas e flag `utilizadaEmAvaliacao`. |
-| `POST` | `/api/questoes` | Autenticado | Cria questão (`201 Created`). `AUTOR` exige vínculo prévio com a disciplina. |
-| `PUT` | `/api/questoes/{id}` | `ADMIN` ou autor | Atualiza questão (bloqueia troca de disciplina se já estiver em avaliação). |
-| `DELETE` | `/api/questoes/{id}` | `ADMIN` ou autor | Exclui questão não vinculada a avaliações (`204`). |
+| `GET` | `/api/questoes` | Autenticado | Lista paginada. Filtros: `disciplinaId`, `tipo`, `dificuldade`, `q`, `somenteMinhas` (`boolean`). `ADMIN` vê todas; `AUTOR` vê somente questões das disciplinas vinculadas ao seu cadastro. |
+| `GET` | `/api/questoes/resumo` | Autenticado | Contadores `{ total, abertas, multiplaEscolha }` (globais para `ADMIN`; filtrados pelas disciplinas vinculadas para `AUTOR`). |
+| `GET` | `/api/questoes/{id}` | Autenticado | Retorna questão com alternativas e flag `utilizadaEmAvaliacao` (`403` se `AUTOR` não estiver vinculado à disciplina da questão). |
+| `POST` | `/api/questoes` | `AUTOR` | Cria questão (`201 Created`). Exige vínculo prévio com a disciplina (`403` para `ADMIN`). |
+| `PUT` | `/api/questoes/{id}` | `AUTOR` (própria) | Atualiza questão própria (bloqueia troca de disciplina se já estiver em avaliação). |
+| `DELETE` | `/api/questoes/{id}` | `AUTOR` (própria) | Exclui questão própria não vinculada a avaliações (`204`). |
 
 ---
 
@@ -94,11 +94,11 @@ Base URL padrão em desenvolvimento: `http://localhost:8080/api`.
 
 | Método | Rota | Acesso | Descrição / Filtros |
 |---|---|---|---|
-| `GET` | `/api/avaliacoes` | Autenticado | Lista paginada. Filtros: `cursoId`, `disciplinaId`, `tipo`, `q`. `AUTOR` vê apenas as próprias. |
+| `GET` | `/api/avaliacoes` | Autenticado | Lista paginada. Filtros: `cursoId`, `disciplinaId`, `tipo`, `q`. `ADMIN` consulta todas; `AUTOR` vê apenas as próprias. |
 | `GET` | `/api/avaliacoes/{id}` | `ADMIN` ou autor | Detalha avaliação, itens ordenados e `pontuacaoTotal`. |
-| `POST` | `/api/avaliacoes` | Autenticado | Cria avaliação (`201 Created`). |
-| `PUT` | `/api/avaliacoes/{id}` | `ADMIN` ou autor | Atualiza avaliação e sua lista de itens/valores. |
-| `DELETE` | `/api/avaliacoes/{id}` | `ADMIN` ou autor | Exclui avaliação (`204`). |
+| `POST` | `/api/avaliacoes` | `AUTOR` | Cria avaliação (`201 Created`). Exige vínculo prévio do `AUTOR` com a disciplina (`403` para `ADMIN`). |
+| `PUT` | `/api/avaliacoes/{id}` | `AUTOR` (própria) | Atualiza avaliação própria e sua lista de itens/valores (exige vínculo com a disciplina). |
+| `DELETE` | `/api/avaliacoes/{id}` | `AUTOR` (própria) | Exclui avaliação própria (`204`). |
 | `GET` | `/api/avaliacoes/{id}/pdf` | `ADMIN` ou autor | Gera e retorna o arquivo `application/pdf` com `Content-Disposition: attachment` UTF-8. |
 
 ---

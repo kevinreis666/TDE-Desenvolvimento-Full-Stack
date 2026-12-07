@@ -29,6 +29,8 @@ export class AvaliacaoService {
     q?: string;
     page?: number;
     size?: number;
+    sortBy?: string;
+    sortDir?: 'asc' | 'desc';
   } = {}): Observable<PageResponse<Avaliacao>> {
     let params = new HttpParams()
       .set('page', String(filtros.page ?? 0))
@@ -37,6 +39,8 @@ export class AvaliacaoService {
     if (filtros.disciplinaId) params = params.set('disciplinaId', String(filtros.disciplinaId));
     if (filtros.tipo) params = params.set('tipo', filtros.tipo);
     if (filtros.q?.trim()) params = params.set('q', filtros.q.trim());
+    if (filtros.sortBy) params = params.set('sortBy', filtros.sortBy);
+    if (filtros.sortDir) params = params.set('sortDir', filtros.sortDir);
     return this.http.get<PageResponse<Avaliacao>>(this.baseUrl, { params });
   }
 

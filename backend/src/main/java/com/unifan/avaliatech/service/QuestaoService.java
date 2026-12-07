@@ -2,6 +2,8 @@ package com.unifan.avaliatech.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -60,6 +62,16 @@ public class QuestaoService {
                                                 Pageable pageable,
                                                 AuthenticatedUser currentUser) {
         Long autorFiltro = somenteMinhas ? currentUser.id() : null;
+        if (!currentUser.isAdmin()) {
+            Set<Long> permitidas = obterDisciplinasVinculadas(currentUser.id());
+            if (permitidas.isEmpty() || (disciplinaId != null && !permitidas.contains(disciplinaId))) {
+                return PageResponse.from(Page.empty(pageable));
+            }
+            Page<QuestaoResponse> page = questaoRepository
+                    .buscarComFiltrosPorDisciplinas(permitidas, disciplinaId, tipo, dificuldade, autorFiltro, q, pageable)
+                    .map(this::toResponse);
+            return PageResponse.from(page);
+        }
         Page<QuestaoResponse> page = questaoRepository
                 .buscarComFiltros(disciplinaId, tipo, dificuldade, autorFiltro, q, pageable)
                 .map(this::toResponse);
@@ -67,7 +79,17 @@ public class QuestaoService {
     }
 
     @Transactional(readOnly = true)
-    public QuestaoResumoResponse resumo() {
+    public QuestaoResumoResponse resumo(AuthenticatedUser currentUser) {
+        if (!currentUser.isAdmin()) {
+            Set<Long> permitidas = obterDisciplinasVinculadas(currentUser.id());
+            if (permitidas.isEmpty()) {
+                return new QuestaoResumoResponse(0, 0, 0);
+            }
+            long total = questaoRepository.countByDisciplinaIdIn(permitidas);
+            long abertas = questaoRepository.countByTipoAndDisciplinaIdIn(TipoQuestao.ABERTA, permitidas);
+            long multipla = questaoRepository.countByTipoAndDisciplinaIdIn(TipoQuestao.MULTIPLA_ESCOLHA, permitidas);
+            return new QuestaoResumoResponse(total, abertas, multipla);
+        }
         long total = questaoRepository.count();
         long abertas = questaoRepository.countByTipo(TipoQuestao.ABERTA);
         long multipla = questaoRepository.countByTipo(TipoQuestao.MULTIPLA_ESCOLHA);
@@ -75,10 +97,24 @@ public class QuestaoService {
     }
 
     @Transactional(readOnly = true)
-    public QuestaoResponse buscarPorId(Long id) {
+    public QuestaoResponse buscarPorId(Long id, AuthenticatedUser currentUser) {
         Questao questao = questaoRepository.findDetailedById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Questão não encontrada com ID " + id + "."));
+        if (!currentUser.isAdmin()) {
+            Set<Long> permitidas = obterDisciplinasVinculadas(currentUser.id());
+            if (!permitidas.contains(questao.getDisciplina().getId())) {
+                throw new ForbiddenOperationException("Você só pode visualizar questões das disciplinas às quais está associado.");
+            }
+        }
         return toResponse(questao);
+    }
+
+    private Set<Long> obterDisciplinasVinculadas(Long usuarioId) {
+        Usuario autor = usuarioRepository.findWithVinculosById(usuarioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário autenticado não encontrado."));
+        return autor.getDisciplinas().stream()
+                .map(Disciplina::getId)
+                .collect(Collectors.toSet());
     }
 
     @Transactional

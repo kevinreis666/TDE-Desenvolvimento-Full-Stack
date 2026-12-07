@@ -19,6 +19,7 @@ export class AuthService {
   private readonly userSignal = signal<UserSession | null>(null);
 
   readonly currentUser = this.userSignal.asReadonly();
+  readonly sessionExpiresAt = this.expSignal.asReadonly();
   readonly isAdmin = computed(() => this.userSignal()?.perfil === 'ADMIN');
 
   // Lê todos os signals incondicionalmente antes do retorno para nunca sofrer curto-circuito no grafo reativo

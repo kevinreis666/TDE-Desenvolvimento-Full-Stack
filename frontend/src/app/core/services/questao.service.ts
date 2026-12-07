@@ -26,6 +26,8 @@ export class QuestaoService {
     somenteMinhas?: boolean;
     page?: number;
     size?: number;
+    sortBy?: string;
+    sortDir?: 'asc' | 'desc';
   } = {}): Observable<PageResponse<Questao>> {
     let params = new HttpParams()
       .set('page', String(filtros.page ?? 0))
@@ -35,6 +37,8 @@ export class QuestaoService {
     if (filtros.dificuldade) params = params.set('dificuldade', filtros.dificuldade);
     if (filtros.q?.trim()) params = params.set('q', filtros.q.trim());
     if (filtros.somenteMinhas) params = params.set('somenteMinhas', 'true');
+    if (filtros.sortBy) params = params.set('sortBy', filtros.sortBy);
+    if (filtros.sortDir) params = params.set('sortDir', filtros.sortDir);
     return this.http.get<PageResponse<Questao>>(this.baseUrl, { params });
   }
 

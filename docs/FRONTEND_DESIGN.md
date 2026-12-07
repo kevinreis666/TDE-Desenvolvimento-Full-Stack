@@ -55,7 +55,7 @@ Definidos em `frontend/src/app/app.routes.ts` e `frontend/src/app/app.config.ts`
 |---|---|---|
 | `--navy-900` / `--navy-950` | `#0B1B3A` / `#06132B` | Sidebar, painel de marca no login, cabeçalhos institucionais |
 | `--brand-600` / `--brand-500` | `#1463E8` / `#3185F5` | Ações primárias, links, foco (`:focus-visible`), estados ativos |
-| `--surface-page` / `--surface-card` | `#F5F8FE` / `#FFFFFF` | Fundo da aplicação e superfícies de cards/modais |
+| `--surface-page` / `--surface-card` | `#E6E6E6` / `#FFFFFF` | Fundo da aplicação e superfícies de cards/modais |
 | `--ink-900` / `--ink-700` / `--ink-500` | `#17233D` / `#3B4A68` / `#718096` | Hierarquia tipográfica |
 | `--green-600` / `--red-600` / `--amber-600` / `--purple-600` | `#22C55E` / `#EF4444` / `#F59E0B` / `#7C3AED` | Feedback semântico, badges de status e destaques |
 

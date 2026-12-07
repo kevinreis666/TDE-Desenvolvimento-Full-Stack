@@ -7,6 +7,8 @@ import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ import com.unifan.avaliatech.dto.DashboardDtos.MensalPoint;
 import com.unifan.avaliatech.entity.AtividadeRecente;
 import com.unifan.avaliatech.entity.Avaliacao;
 import com.unifan.avaliatech.entity.AvaliacaoQuestao;
+import com.unifan.avaliatech.entity.Disciplina;
 import com.unifan.avaliatech.repository.AtividadeRecenteRepository;
 import com.unifan.avaliatech.repository.AvaliacaoRepository;
 import com.unifan.avaliatech.repository.CursoRepository;
@@ -61,7 +64,14 @@ public class DashboardService {
         long totalCursos = cursoRepository.count();
         long cursosAtivos = cursoRepository.countByAtivo(true);
         long totalDisciplinas = disciplinaRepository.count();
-        long totalQuestoes = questaoRepository.count();
+        Set<Long> disciplinasPermitidas = currentUser.isAdmin()
+                ? Set.of()
+                : usuarioRepository.findWithVinculosById(currentUser.id())
+                        .map(u -> u.getDisciplinas().stream().map(Disciplina::getId).collect(Collectors.toSet()))
+                        .orElse(Set.of());
+        long totalQuestoes = currentUser.isAdmin()
+                ? questaoRepository.count()
+                : (disciplinasPermitidas.isEmpty() ? 0L : questaoRepository.countByDisciplinaIdIn(disciplinasPermitidas));
         long totalTemplates = templateRepository.count();
         long totalAvaliacoes = currentUser.isAdmin()
                 ? avaliacaoRepository.count()
@@ -74,7 +84,11 @@ public class DashboardService {
         List<LocalDateTime> datasAvaliacoes = currentUser.isAdmin()
                 ? avaliacaoRepository.findCriadoEmDesde(inicioJanela)
                 : avaliacaoRepository.findCriadoEmDesdePorAutor(currentUser.id(), inicioJanela);
-        List<LocalDateTime> datasQuestoes = questaoRepository.findCriadoEmDesde(inicioJanela);
+        List<LocalDateTime> datasQuestoes = currentUser.isAdmin()
+                ? questaoRepository.findCriadoEmDesde(inicioJanela)
+                : (disciplinasPermitidas.isEmpty()
+                        ? List.of()
+                        : questaoRepository.findCriadoEmDesdePorDisciplinas(inicioJanela, disciplinasPermitidas));
 
         Locale ptBr = Locale.of("pt", "BR");
         List<MensalPoint> visaoGeral = new ArrayList<>();

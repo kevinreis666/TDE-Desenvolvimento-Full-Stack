@@ -22,6 +22,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -33,6 +34,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class AvaliaTechIntegrationTest {
 
     @Autowired
@@ -224,7 +226,23 @@ class AvaliaTechIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn());
 
-        // Autor cria avaliação própria e Admin cria avaliação separada
+        // Autor cria avaliação própria e segundo Autor cria avaliação separada (Admin é somente consulta em provas)
+        mockMvc.perform(post("/api/usuarios")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "nome":"Carlos Professor",
+                                  "email":"carlos@avaliatech.edu.br",
+                                  "senha":"prof123",
+                                  "perfil":"AUTOR",
+                                  "cursoIds":[%d],
+                                  "disciplinaIds":[%d]
+                                }
+                                """.formatted(cursoA, discVinculada)))
+                .andExpect(status().isCreated());
+        String outroAutorToken = loginAndGetToken("carlos@avaliatech.edu.br", "prof123");
+
         long avAutorId = extractId(mockMvc.perform(post("/api/avaliacoes")
                         .header("Authorization", "Bearer " + autorToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -244,14 +262,14 @@ class AvaliaTechIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn());
 
-        long avAdminId = extractId(mockMvc.perform(post("/api/avaliacoes")
-                        .header("Authorization", "Bearer " + adminToken)
+        long avOutroAutorId = extractId(mockMvc.perform(post("/api/avaliacoes")
+                        .header("Authorization", "Bearer " + outroAutorToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "titulo":"AV1 - Admin",
+                                  "titulo":"AV1 - Carlos",
                                   "semestre":"2026.2",
-                                  "docente":"Admin",
+                                  "docente":"Carlos Professor",
                                   "dataAplicacao":"2026-12-11",
                                   "tipo":"AV1",
                                   "cursoId":%d,
@@ -265,10 +283,10 @@ class AvaliaTechIntegrationTest {
         // 6. Integridade: não pode excluir curso/questão vinculados nem mudar disciplina/curso
         mockMvc.perform(delete("/api/cursos/{id}", cursoA).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isConflict());
-        mockMvc.perform(delete("/api/questoes/{id}", questaoAutorId).header("Authorization", "Bearer " + adminToken))
+        mockMvc.perform(delete("/api/questoes/{id}", questaoAutorId).header("Authorization", "Bearer " + autorToken))
                 .andExpect(status().isConflict());
         mockMvc.perform(put("/api/questoes/{id}", questaoAutorId)
-                        .header("Authorization", "Bearer " + adminToken)
+                        .header("Authorization", "Bearer " + autorToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"enunciado":"Alterando disciplina","tipo":"ABERTA","dificuldade":"FACIL","disciplinaId":%d}
@@ -283,7 +301,7 @@ class AvaliaTechIntegrationTest {
                 .andExpect(status().isConflict());
 
         // 7. Isolamento de PDF e Dashboard para AUTOR
-        mockMvc.perform(get("/api/avaliacoes/{id}/pdf", avAdminId).header("Authorization", "Bearer " + autorToken))
+        mockMvc.perform(get("/api/avaliacoes/{id}/pdf", avOutroAutorId).header("Authorization", "Bearer " + autorToken))
                 .andExpect(status().isForbidden());
 
         MvcResult pdfResult = mockMvc.perform(get("/api/avaliacoes/{id}/pdf", avAutorId)

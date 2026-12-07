@@ -23,79 +23,109 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
         </span>
         <div>
           <h1 class="at-page-title">Banco de Questões</h1>
-          <p class="at-page-subtitle">Cadastre questões abertas e de múltipla escolha organizadas por disciplina</p>
+          <p class="at-page-subtitle">Organize, revise e reutilize questões abertas e objetivas por disciplina</p>
         </div>
       </div>
 
-      <button type="button" class="at-btn at-btn--primary" (click)="abrirNovo()">+ Nova Questão</button>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="at-segmented" role="group" aria-label="Modo de visualização">
+          <button
+            type="button"
+            class="at-segmented-btn"
+            [class.is-active]="modoVisao() === 'cards'"
+            (click)="modoVisao.set('cards')"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Cartões
+          </button>
+          <button
+            type="button"
+            class="at-segmented-btn"
+            [class.is-active]="modoVisao() === 'tabela'"
+            (click)="modoVisao.set('tabela')"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Tabela
+          </button>
+        </div>
+        @if (!auth.isAdmin()) {
+          <button type="button" class="at-btn at-btn--primary" (click)="abrirNovo()">Nova questão</button>
+        }
+      </div>
     </div>
 
-    @if (!auth.isAdmin()) {
+    @if (auth.isAdmin()) {
       <div class="at-notice">
-        <strong>Permissão de Autor:</strong> você pode cadastrar questões nas disciplinas às quais está associado
-        ({{ disciplinasPermitidas().length }} disciplina(s) vinculada(s)) e editar ou excluir suas próprias questões que ainda não estejam em avaliações.
+        <strong>Modo consulta (Administrador):</strong> você pode consultar todo o banco de questões; o cadastro, organização e edição de questões são exclusivos do perfil Professor (Autor).
+      </div>
+    } @else {
+      <div class="at-notice">
+        <strong>Permissão de Professor (Autor):</strong> você pode cadastrar e organizar questões nas disciplinas vinculadas ao seu perfil
+        ({{ disciplinasPermitidas().length }} disciplina(s)) e editar ou excluir suas próprias questões ainda não vinculadas a provas.
       </div>
     }
 
-    <section class="at-summary-grid">
-      <div class="at-summary-card at-summary-card--blue">
-        <span class="at-summary-icon at-summary-icon--blue" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        </span>
-        <div>
-          <div class="at-summary-value at-tabular">{{ resumo().total }}</div>
-          <div class="at-summary-label">Total de Questões</div>
+    <!-- Unified Structural Metric Strip -->
+    <section class="at-metric-strip" aria-label="Resumo do banco de questões">
+      <div class="at-metric-strip-items">
+        <div class="at-metric-item">
+          <span class="at-metric-value at-tabular">{{ resumo().total }}</span>
+          <span class="at-metric-label">Total no banco</span>
+        </div>
+        <div class="at-metric-item">
+          <span class="at-metric-value at-tabular" style="color:var(--purple-600)">{{ resumo().multiplaEscolha }}</span>
+          <span class="at-metric-label">Múltipla escolha</span>
+        </div>
+        <div class="at-metric-item">
+          <span class="at-metric-value at-tabular" style="color:var(--brand-600)">{{ resumo().abertas }}</span>
+          <span class="at-metric-label">Discursivas (abertas)</span>
         </div>
       </div>
-      <div class="at-summary-card at-summary-card--purple">
-        <span class="at-summary-icon at-summary-icon--purple" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        </span>
-        <div>
-          <div class="at-summary-value at-tabular">{{ resumo().multiplaEscolha }}</div>
-          <div class="at-summary-label">Múltipla Escolha</div>
+
+      <div class="at-ratio-block">
+        <div class="at-ratio-legend">
+          <span>Composição do banco</span>
+          <span class="at-tabular">
+            {{ proporcaoResumo().pctMultipla }}% objetivas / {{ proporcaoResumo().pctAbertas }}% abertas
+          </span>
         </div>
-      </div>
-      <div class="at-summary-card at-summary-card--green">
-        <span class="at-summary-icon at-summary-icon--green" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-        </span>
-        <div>
-          <div class="at-summary-value at-tabular">{{ resumo().abertas }}</div>
-          <div class="at-summary-label">Questões Abertas</div>
+        <div class="at-ratio-track" role="img" [attr.aria-label]="proporcaoResumo().pctMultipla + '% múltipla escolha e ' + proporcaoResumo().pctAbertas + '% abertas'">
+          <span class="at-ratio-seg--purple" [style.width.%]="proporcaoResumo().pctMultipla"></span>
+          <span class="at-ratio-seg--blue" [style.width.%]="proporcaoResumo().pctAbertas"></span>
         </div>
       </div>
     </section>
 
+    <!-- Filter Bar -->
     <section class="at-card at-filter-card">
       <form class="at-filter-form" (ngSubmit)="buscar()">
         <div class="at-filter-field">
-          <label class="at-filter-label">Buscar enunciado</label>
-          <input type="search" [(ngModel)]="filtroQ" name="q" class="at-input" placeholder="Palavras-chave do enunciado...">
+          <label class="at-filter-label" for="q-busca">Buscar enunciado</label>
+          <input id="q-busca" type="search" [(ngModel)]="filtroQ" name="q" class="at-input" placeholder="Palavras-chave do enunciado...">
         </div>
 
         <div class="at-filter-field at-filter-field--select">
-          <label class="at-filter-label">Disciplina</label>
-          <select [(ngModel)]="filtroDisciplinaId" name="disciplinaId" class="at-select">
-            <option value="">Todas as disciplinas</option>
-            @for (d of todasDisciplinas(); track d.id) {
+          <label class="at-filter-label" for="q-disc">Disciplina</label>
+          <select id="q-disc" [(ngModel)]="filtroDisciplinaId" name="disciplinaId" class="at-select" (change)="buscar()">
+            <option value="">{{ auth.isAdmin() ? 'Todas as disciplinas' : 'Minhas disciplinas' }}</option>
+            @for (d of disciplinasPermitidas(); track d.id) {
               <option [value]="d.id">{{ d.nome }}</option>
             }
           </select>
         </div>
 
-        <div class="at-filter-field at-filter-field--select" style="flex-basis:170px">
-          <label class="at-filter-label">Tipo</label>
-          <select [(ngModel)]="filtroTipo" name="tipo" class="at-select">
+        <div class="at-filter-field at-filter-field--select" style="flex-basis:165px">
+          <label class="at-filter-label" for="q-tipo">Tipo</label>
+          <select id="q-tipo" [(ngModel)]="filtroTipo" name="tipo" class="at-select" (change)="buscar()">
             <option value="">Todos</option>
-            <option value="MULTIPLA_ESCOLHA">Múltipla Escolha</option>
-            <option value="ABERTA">Aberta</option>
+            <option value="MULTIPLA_ESCOLHA">Múltipla escolha</option>
+            <option value="ABERTA">Questão aberta</option>
           </select>
         </div>
 
-        <div class="at-filter-field at-filter-field--select" style="flex-basis:155px">
-          <label class="at-filter-label">Dificuldade</label>
-          <select [(ngModel)]="filtroDificuldade" name="dificuldade" class="at-select">
+        <div class="at-filter-field at-filter-field--select" style="flex-basis:145px">
+          <label class="at-filter-label" for="q-dif">Dificuldade</label>
+          <select id="q-dif" [(ngModel)]="filtroDificuldade" name="dificuldade" class="at-select" (change)="buscar()">
             <option value="">Todas</option>
             <option value="FACIL">Fácil</option>
             <option value="MEDIA">Média</option>
@@ -103,36 +133,167 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
           </select>
         </div>
 
+        <div class="at-filter-field at-filter-field--select" style="flex-basis:160px">
+          <label class="at-filter-label" for="q-sort">Ordenar por</label>
+          <select id="q-sort" [ngModel]="ordenacaoAtual()" name="ordenacao" class="at-select" (ngModelChange)="aplicarOrdenacaoSelect($event)">
+            <option value="id:desc">Mais recentes</option>
+            <option value="id:asc">Mais antigas</option>
+            <option value="dificuldade:asc">Dificuldade (A–Z)</option>
+            <option value="tipo:asc">Tipo de questão</option>
+          </select>
+        </div>
+
+        @if (!auth.isAdmin()) {
+          <label class="at-toggle-pill" [class.is-active]="filtroSomenteMinhas">
+            <input type="checkbox" [(ngModel)]="filtroSomenteMinhas" name="somenteMinhas" (change)="buscar()">
+            <span>Somente minhas</span>
+          </label>
+        }
+
         <div class="at-filter-actions">
-          <button type="submit" class="at-btn at-btn--primary">Buscar</button>
+          <button type="submit" class="at-btn at-btn--primary">Filtrar</button>
           <button type="button" class="at-btn at-btn--outline" (click)="limpar()">Limpar</button>
         </div>
       </form>
     </section>
 
+    <!-- Main Content Card (Cards or Table) -->
     <section class="at-card at-table-card">
-      <div class="at-table-wrap">
-        <table class="at-table">
-          <thead>
-            <tr>
-              <th style="width:60px">ID</th>
-              <th>Enunciado</th>
-              <th>Disciplina</th>
-              <th style="width:140px">Tipo</th>
-              <th style="width:110px">Nível</th>
-              <th>Autor</th>
-              <th class="text-end" style="width:130px">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (loading()) {
-              <tr><td colspan="7" class="at-empty-state">Carregando questões...</td></tr>
+      @if (loading()) {
+        <div class="at-qcard-grid">
+          @for (sk of [1, 2, 3, 4]; track sk) {
+            <div class="at-qcard">
+              <div class="at-skeleton" style="width:180px;height:20px"></div>
+              <div class="at-skeleton" style="width:100%;height:52px"></div>
+              <div class="at-skeleton" style="width:60%;height:16px"></div>
+            </div>
+          }
+        </div>
+      } @else if (pagina().content.length === 0) {
+        <div class="at-empty-state">
+          <div class="at-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <h3 class="at-empty-title">Nenhuma questão encontrada</h3>
+          <p class="at-empty-desc">
+            @if (temFiltrosAtivos()) {
+              Nenhuma questão corresponde aos filtros aplicados. Limpe os filtros ou ajuste os termos de busca.
             } @else {
+              Cadastre questões abertas ou de múltipla escolha para montar suas avaliações em PDF.
+            }
+          </p>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+            @if (temFiltrosAtivos()) {
+              <button type="button" class="at-btn at-btn--outline at-btn--sm" (click)="limpar()">Limpar filtros</button>
+            }
+            @if (!auth.isAdmin()) {
+              <button type="button" class="at-btn at-btn--primary at-btn--sm" (click)="abrirNovo()">Criar primeira questão</button>
+            }
+          </div>
+        </div>
+      } @else if (modoVisao() === 'cards') {
+        <div class="at-qcard-grid">
+          @for (q of pagina().content; track q.id) {
+            <article class="at-qcard">
+              <div style="display:flex;flex-direction:column;gap:11px">
+                <div class="at-qcard-head">
+                  <div class="at-qcard-tags">
+                    <span class="at-qcard-id at-tabular">#{{ q.id }}</span>
+                    <span class="at-badge" [class]="q.tipo === 'MULTIPLA_ESCOLHA' ? 'at-badge at-badge--purple' : 'at-badge at-badge--blue'">
+                      {{ q.tipo === 'MULTIPLA_ESCOLHA' ? 'Múltipla escolha' : 'Aberta' }}
+                    </span>
+                    <span class="at-badge" [class]="difClass(q.dificuldade)">{{ difLabel(q.dificuldade) }}</span>
+                    @if (q.utilizadaEmAvaliacao) {
+                      <span class="at-badge at-badge--slate" title="Vinculada a uma ou mais avaliações">Em prova</span>
+                    }
+                  </div>
+                </div>
+
+                <p class="at-qcard-stem">{{ q.enunciado }}</p>
+
+                @if (q.tipo === 'MULTIPLA_ESCOLHA' && q.alternativas.length > 0) {
+                  <div class="at-qcard-alts">
+                    @for (alt of q.alternativas.slice(0, 4); track alt.id ?? $index; let i = $index) {
+                      <div class="at-qcard-alt-item" [class.is-correct]="alt.correta">
+                        <span class="at-qcard-alt-letter">{{ letra(i) }})</span>
+                        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ alt.texto }}</span>
+                      </div>
+                    }
+                    @if (q.alternativas.length > 4) {
+                      <span style="font-size:0.75rem;color:var(--ink-500);padding-left:24px">+ {{ q.alternativas.length - 4 }} alternativa(s)</span>
+                    }
+                  </div>
+                } @else if (q.respostaEsperada) {
+                  <div class="at-qcard-alts">
+                    <span style="font-size:0.77rem;font-weight:600;color:var(--ink-500)">Referência de correção</span>
+                    <span style="color:var(--ink-700);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ q.respostaEsperada }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="at-qcard-foot">
+                <div style="min-width:0">
+                  <div style="font-weight:600;color:var(--ink-900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ q.disciplinaNome }}</div>
+                  <div style="font-size:0.76rem;color:var(--ink-500)">{{ q.cursoNome }} &mdash; {{ q.autorNome }}</div>
+                </div>
+
+                <div class="at-action-group">
+                  <button type="button" class="at-action-btn at-action-btn--view" title="Visualizar folha de prova" (click)="abrirDetalhe(q)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                  @if (!auth.isAdmin()) {
+                    <button type="button" class="at-action-btn at-action-btn--dup" title="Duplicar questão" (click)="duplicar(q)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    </button>
+                  }
+                  @if (podeEditar(q)) {
+                    <button type="button" class="at-action-btn at-action-btn--edit" title="Editar" (click)="abrirEditar(q)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+                    <button type="button" class="at-action-btn at-action-btn--delete" [title]="q.utilizadaEmAvaliacao ? 'Em uso em avaliação' : 'Excluir'" [disabled]="q.utilizadaEmAvaliacao" (click)="excluir(q)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                    </button>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="at-table-wrap">
+          <table class="at-table">
+            <thead>
+              <tr>
+                <th style="width:74px">
+                  <button type="button" class="at-sort-btn" (click)="alternarOrdenacao('id')">
+                    ID
+                    <span class="at-sort-indicator" [class.at-sort-indicator--idle]="sortBy !== 'id'">{{ sortIcon('id') }}</span>
+                  </button>
+                </th>
+                <th>Enunciado</th>
+                <th>Disciplina</th>
+                <th style="width:150px">
+                  <button type="button" class="at-sort-btn" (click)="alternarOrdenacao('tipo')">
+                    Tipo
+                    <span class="at-sort-indicator" [class.at-sort-indicator--idle]="sortBy !== 'tipo'">{{ sortIcon('tipo') }}</span>
+                  </button>
+                </th>
+                <th style="width:120px">
+                  <button type="button" class="at-sort-btn" (click)="alternarOrdenacao('dificuldade')">
+                    Nível
+                    <span class="at-sort-indicator" [class.at-sort-indicator--idle]="sortBy !== 'dificuldade'">{{ sortIcon('dificuldade') }}</span>
+                  </button>
+                </th>
+                <th>Autor</th>
+                <th class="text-end" style="width:155px">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
               @for (q of pagina().content; track q.id) {
                 <tr>
-                  <td class="at-tabular">{{ q.id }}</td>
+                  <td class="at-tabular">#{{ q.id }}</td>
                   <td>
-                    <span class="at-cell-primary">{{ q.enunciado.length > 90 ? q.enunciado.slice(0, 90) + '…' : q.enunciado }}</span>
+                    <span class="at-cell-primary">{{ q.enunciado.length > 95 ? q.enunciado.slice(0, 95) + '…' : q.enunciado }}</span>
                     @if (q.utilizadaEmAvaliacao) {
                       <span class="at-cell-sub">Vinculada a avaliação (protegida contra exclusão)</span>
                     }
@@ -143,7 +304,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
                   </td>
                   <td>
                     <span class="at-badge" [class]="q.tipo === 'MULTIPLA_ESCOLHA' ? 'at-badge at-badge--purple' : 'at-badge at-badge--blue'">
-                      {{ q.tipo === 'MULTIPLA_ESCOLHA' ? 'Múltipla Escolha' : 'Aberta' }}
+                      {{ q.tipo === 'MULTIPLA_ESCOLHA' ? 'Múltipla escolha' : 'Aberta' }}
                     </span>
                   </td>
                   <td>
@@ -152,9 +313,14 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
                   <td>{{ q.autorNome }}</td>
                   <td class="text-end">
                     <div class="at-action-group">
-                      <button type="button" class="at-action-btn at-action-btn--view" title="Ver questão" (click)="detalhe.set(q)">
+                      <button type="button" class="at-action-btn at-action-btn--view" title="Visualizar folha" (click)="abrirDetalhe(q)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                       </button>
+                      @if (!auth.isAdmin()) {
+                        <button type="button" class="at-action-btn at-action-btn--dup" title="Duplicar questão" (click)="duplicar(q)">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
+                      }
                       @if (podeEditar(q)) {
                         <button type="button" class="at-action-btn at-action-btn--edit" title="Editar" (click)="abrirEditar(q)">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -166,24 +332,11 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
                     </div>
                   </td>
                 </tr>
-              } @empty {
-                <tr>
-                  <td colspan="7">
-                    <div class="at-empty-state">
-                      <div class="at-empty-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                      </div>
-                      <h3 class="at-empty-title">Nenhuma questão cadastrada</h3>
-                      <p class="at-empty-desc">Adicione questões abertas ou de múltipla escolha para utilizá-las nas avaliações.</p>
-                      <button type="button" class="at-btn at-btn--primary at-btn--sm" (click)="abrirNovo()">+ Nova Questão</button>
-                    </div>
-                  </td>
-                </tr>
               }
-            }
-          </tbody>
-        </table>
-      </div>
+            </tbody>
+          </table>
+        </div>
+      }
 
       <app-pagination
         [page]="pagina().page"
@@ -196,51 +349,80 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
       />
     </section>
 
-    <!-- Create/Edit Modal -->
+    <!-- Create / Edit Modal -->
     @if (modalAberto()) {
       <div class="at-modal-backdrop" (click)="modalAberto.set(false)">
         <div class="at-modal at-modal--lg" (click)="$event.stopPropagation()">
           <div class="at-modal-header">
-            <h3 class="at-modal-title">{{ editId() ? 'Editar Questão' : 'Nova Questão' }}</h3>
-            <button type="button" class="at-modal-close" (click)="modalAberto.set(false)">&times;</button>
+            <h3 class="at-modal-title">{{ editId() ? 'Editar questão #' + editId() : 'Nova questão' }}</h3>
+            <button type="button" class="at-modal-close" aria-label="Fechar" (click)="modalAberto.set(false)">&times;</button>
           </div>
           <form [formGroup]="form" (ngSubmit)="salvar()">
             <div class="at-modal-body">
-              <div class="at-form-grid" style="margin-bottom:14px">
-                <div>
-                  <label class="at-form-label">Disciplina *</label>
-                  <select formControlName="disciplinaId" class="at-select">
-                    <option [ngValue]="0" disabled>Selecione a disciplina...</option>
-                    @for (d of disciplinasPermitidas(); track d.id) {
-                      <option [ngValue]="d.id">{{ d.nome }} ({{ d.cursoNome }})</option>
-                    }
-                  </select>
-                  @if (editandoQuestaoEmUso()) {
-                    <span class="at-field-hint">A disciplina não pode ser alterada pois esta questão já está em uso em uma avaliação.</span>
-                  } @else if (form.controls.disciplinaId.touched && form.controls.disciplinaId.invalid) {
-                    <span class="at-field-error">Selecione a disciplina.</span>
+              <div class="at-form-group">
+                <label class="at-form-label" for="qm-disc">Disciplina *</label>
+                <select id="qm-disc" formControlName="disciplinaId" class="at-select">
+                  <option [ngValue]="0" disabled>Selecione a disciplina...</option>
+                  @for (d of disciplinasPermitidas(); track d.id) {
+                    <option [ngValue]="d.id">{{ d.nome }} ({{ d.cursoNome }})</option>
                   }
-                </div>
-                <div>
-                  <label class="at-form-label">Tipo *</label>
-                  <select formControlName="tipo" class="at-select" (change)="onTipoChange()">
-                    <option value="MULTIPLA_ESCOLHA">Múltipla Escolha</option>
-                    <option value="ABERTA">Questão Aberta</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="at-form-label">Nível de Dificuldade *</label>
-                  <select formControlName="dificuldade" class="at-select">
-                    <option value="FACIL">Fácil</option>
-                    <option value="MEDIA">Média</option>
-                    <option value="DIFICIL">Difícil</option>
-                  </select>
+                </select>
+                @if (editandoQuestaoEmUso()) {
+                  <span class="at-field-hint">A disciplina fica bloqueada enquanto esta questão estiver vinculada a uma avaliação.</span>
+                } @else if (form.controls.disciplinaId.touched && form.controls.disciplinaId.invalid) {
+                  <span class="at-field-error">Selecione a disciplina da questão.</span>
+                }
+              </div>
+
+              <div class="at-form-group">
+                <span class="at-form-label">Formato da questão *</span>
+                <div class="at-choice-grid">
+                  <button
+                    type="button"
+                    class="at-choice-card"
+                    [class.is-selected]="form.controls.tipo.value === 'MULTIPLA_ESCOLHA'"
+                    (click)="selecionarTipo('MULTIPLA_ESCOLHA')"
+                  >
+                    <div>
+                      <strong>Múltipla escolha</strong>
+                      <small>Alternativas A, B, C... com 1 resposta correta</small>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    class="at-choice-card"
+                    [class.is-selected]="form.controls.tipo.value === 'ABERTA'"
+                    (click)="selecionarTipo('ABERTA')"
+                  >
+                    <div>
+                      <strong>Questão aberta</strong>
+                      <small>Resposta discursiva com linhas pautadas no PDF</small>
+                    </div>
+                  </button>
                 </div>
               </div>
 
               <div class="at-form-group">
-                <label class="at-form-label">Enunciado da Questão *</label>
-                <textarea formControlName="enunciado" rows="3" class="at-textarea" placeholder="Descreva claramente o enunciado da questão..."></textarea>
+                <span class="at-form-label">Nível de dificuldade *</span>
+                <div class="at-choice-grid at-choice-grid--3">
+                  <button type="button" class="at-choice-card" [class.is-selected]="form.controls.dificuldade.value === 'FACIL'" (click)="form.controls.dificuldade.setValue('FACIL')">
+                    <div><strong>Fácil</strong><small>Conceito direto</small></div>
+                  </button>
+                  <button type="button" class="at-choice-card" [class.is-selected]="form.controls.dificuldade.value === 'MEDIA'" (click)="form.controls.dificuldade.setValue('MEDIA')">
+                    <div><strong>Média</strong><small>Aplicação prática</small></div>
+                  </button>
+                  <button type="button" class="at-choice-card" [class.is-selected]="form.controls.dificuldade.value === 'DIFICIL'" (click)="form.controls.dificuldade.setValue('DIFICIL')">
+                    <div><strong>Difícil</strong><small>Análise aprofundada</small></div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="at-form-group">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+                  <label class="at-form-label" for="qm-enunciado" style="margin:0">Enunciado *</label>
+                  <span class="at-tabular" style="font-size:0.76rem;color:var(--ink-500)">{{ form.controls.enunciado.value.length }} / 3000</span>
+                </div>
+                <textarea id="qm-enunciado" formControlName="enunciado" rows="4" class="at-textarea" placeholder="Escreva o enunciado exatamente como deve aparecer na prova..."></textarea>
                 @if (form.controls.enunciado.touched && form.controls.enunciado.invalid) {
                   <span class="at-field-error">O enunciado deve ter entre 5 e 3000 caracteres.</span>
                 }
@@ -248,24 +430,45 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
 
               @if (form.controls.tipo.value === 'ABERTA') {
                 <div class="at-form-group">
-                  <label class="at-form-label">Resposta Esperada / Critério de Correção</label>
-                  <textarea formControlName="respostaEsperada" rows="3" class="at-textarea" placeholder="Gabarito de referência para o docente..."></textarea>
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+                    <label class="at-form-label" for="qm-resp" style="margin:0">Resposta esperada / critério de correção</label>
+                    <span class="at-tabular" style="font-size:0.76rem;color:var(--ink-500)">{{ form.controls.respostaEsperada.value.length }} / 2000</span>
+                  </div>
+                  <textarea id="qm-resp" formControlName="respostaEsperada" rows="3" class="at-textarea" placeholder="Referência de correção para o docente (não aparece no PDF do aluno)..."></textarea>
                   @if (form.controls.respostaEsperada.touched && form.controls.respostaEsperada.invalid) {
                     <span class="at-field-error">Máximo de 2000 caracteres.</span>
                   }
                 </div>
               } @else {
                 <div class="at-form-group">
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                    <label class="at-form-label" style="margin:0">Alternativas (marque a correta) *</label>
-                    <button type="button" class="at-btn at-btn--outline at-btn--sm" (click)="adicionarAlternativa()">+ Alternativa</button>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;flex-wrap:wrap">
+                    <span class="at-form-label" style="margin:0">Alternativas (clique na letra para definir o gabarito) *</span>
+                    <button type="button" class="at-btn at-btn--outline at-btn--sm" (click)="adicionarAlternativa()" [disabled]="alternativasArray.length >= 8">
+                      + Alternativa
+                    </button>
                   </div>
 
                   <div formArrayName="alternativas" style="display:flex;flex-direction:column;gap:8px">
                     @for (ctrl of alternativasArray.controls; track $index; let idx = $index) {
-                      <div [formGroupName]="idx" style="display:flex;align-items:center;gap:8px">
-                        <input type="radio" name="corretaRadio" [checked]="ctrl.get('correta')?.value" (change)="marcarCorreta(idx)" aria-label="Marcar como alternativa correta" style="width:18px;height:18px;accent-color:var(--brand-600);cursor:pointer">
-                        <input type="text" formControlName="texto" class="at-input" [placeholder]="'Alternativa ' + (idx + 1)">
+                      <div [formGroupName]="idx" class="at-alt-editor-row" [class.is-correct]="ctrl.get('correta')?.value">
+                        <button
+                          type="button"
+                          class="at-alt-letter-badge"
+                          (click)="marcarCorreta(idx)"
+                          [title]="ctrl.get('correta')?.value ? 'Alternativa correta' : 'Marcar como correta'"
+                        >
+                          {{ letra(idx) }}
+                        </button>
+                        <input
+                          type="text"
+                          formControlName="texto"
+                          class="at-input"
+                          style="height:38px"
+                          [placeholder]="'Texto da alternativa ' + letra(idx)"
+                        >
+                        @if (ctrl.get('correta')?.value) {
+                          <span class="at-badge at-badge--green" style="flex-shrink:0">Correta</span>
+                        }
                         @if (alternativasArray.length > 2) {
                           <button type="button" class="at-action-btn at-action-btn--delete" title="Remover alternativa" (click)="removerAlternativa(idx)">&times;</button>
                         }
@@ -277,45 +480,94 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
             </div>
             <div class="at-modal-footer">
               <button type="button" class="at-btn at-btn--outline at-btn--sm" (click)="modalAberto.set(false)">Cancelar</button>
-              <button type="submit" class="at-btn at-btn--primary at-btn--sm" [disabled]="salvando()">Salvar Questão</button>
+              <button type="submit" class="at-btn at-btn--primary at-btn--sm" [disabled]="salvando()">
+                {{ salvando() ? 'Salvando...' : (editId() ? 'Salvar alterações' : 'Cadastrar questão') }}
+              </button>
             </div>
           </form>
         </div>
       </div>
     }
 
-    <!-- Details Modal -->
+    <!-- Editorial Paper Preview Modal -->
     @if (detalhe(); as q) {
       <div class="at-modal-backdrop" (click)="detalhe.set(null)">
         <div class="at-modal at-modal--lg" (click)="$event.stopPropagation()">
           <div class="at-modal-header">
-            <h3 class="at-modal-title">Detalhes da Questão #{{ q.id }}</h3>
-            <button type="button" class="at-modal-close" (click)="detalhe.set(null)">&times;</button>
+            <h3 class="at-modal-title">Prévia da questão #{{ q.id }}</h3>
+            <button type="button" class="at-modal-close" aria-label="Fechar" (click)="detalhe.set(null)">&times;</button>
           </div>
           <div class="at-modal-body">
-            <dl class="at-detail-list">
-              <div class="at-detail-item"><dt>Disciplina / Curso</dt><dd>{{ q.disciplinaNome }} · {{ q.cursoNome }}</dd></div>
-              <div class="at-detail-item"><dt>Tipo / Dificuldade / Autor</dt><dd>{{ q.tipo === 'MULTIPLA_ESCOLHA' ? 'Múltipla Escolha' : 'Aberta' }} · {{ difLabel(q.dificuldade) }} · {{ q.autorNome }}</dd></div>
-              <div class="at-detail-item"><dt>Enunciado</dt><dd>{{ q.enunciado }}</dd></div>
-              @if (q.tipo === 'MULTIPLA_ESCOLHA') {
-                <div class="at-detail-item">
-                  <dt>Alternativas</dt>
-                  <dd>
-                    <ul style="margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:5px">
-                      @for (alt of q.alternativas; track alt.id) {
-                        <li [style.font-weight]="alt.correta ? '700' : '400'" [style.color]="alt.correta ? 'var(--green-700)' : 'inherit'">
-                          {{ alt.texto }} @if (alt.correta) { <span>(Correta)</span> }
-                        </li>
-                      }
-                    </ul>
-                  </dd>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="at-badge" [class]="q.tipo === 'MULTIPLA_ESCOLHA' ? 'at-badge at-badge--purple' : 'at-badge at-badge--blue'">
+                  {{ q.tipo === 'MULTIPLA_ESCOLHA' ? 'Múltipla escolha' : 'Questão aberta' }}
+                </span>
+                <span class="at-badge" [class]="difClass(q.dificuldade)">{{ difLabel(q.dificuldade) }}</span>
+                @if (q.utilizadaEmAvaliacao) {
+                  <span class="at-badge at-badge--slate">Vinculada a prova</span>
+                }
+              </div>
+
+              <label class="at-toggle-pill" style="height:34px;font-size:0.8rem" [class.is-active]="exibirGabarito()">
+                <input type="checkbox" [checked]="exibirGabarito()" (change)="exibirGabarito.set(!exibirGabarito())">
+                <span>Mostrar gabarito</span>
+              </label>
+            </div>
+
+            <div class="at-paper-sheet">
+              <div class="at-paper-header">
+                <div>
+                  <strong style="font-family:var(--font-display);font-size:0.95rem;color:var(--navy-900)">{{ q.disciplinaNome }}</strong>
+                  <div style="font-size:0.8rem;color:var(--ink-500)">{{ q.cursoNome }} &mdash; Autor: {{ q.autorNome }}</div>
                 </div>
-              } @else if (q.respostaEsperada) {
-                <div class="at-detail-item"><dt>Resposta Esperada</dt><dd>{{ q.respostaEsperada }}</dd></div>
+                <span class="at-tabular" style="font-size:0.8rem;color:var(--ink-500)">Questão #{{ q.id }}</span>
+              </div>
+
+              <p class="at-paper-stem">{{ q.enunciado }}</p>
+
+              @if (q.tipo === 'MULTIPLA_ESCOLHA') {
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  @for (alt of q.alternativas; track alt.id ?? $index; let i = $index) {
+                    <div
+                      style="display:flex;align-items:baseline;gap:10px;padding:8px 12px;border-radius:9px;border:1px solid transparent"
+                      [style.background]="exibirGabarito() && alt.correta ? '#f0fdf4' : 'transparent'"
+                      [style.border-color]="exibirGabarito() && alt.correta ? '#86efac' : '#e7effb'"
+                      [style.color]="exibirGabarito() && alt.correta ? 'var(--green-700)' : 'var(--ink-900)'"
+                      [style.font-weight]="exibirGabarito() && alt.correta ? '600' : '400'"
+                    >
+                      <span style="font-family:var(--font-display);font-weight:700;min-width:22px">({{ letra(i) }})</span>
+                      <span style="flex:1;line-height:1.45">{{ alt.texto }}</span>
+                      @if (exibirGabarito() && alt.correta) {
+                        <span class="at-badge at-badge--green">Correta</span>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                @if (exibirGabarito() && q.respostaEsperada) {
+                  <div style="padding:12px 14px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;font-size:0.9rem;line-height:1.5">
+                    <strong style="display:block;margin-bottom:4px;font-size:0.8rem">Resposta esperada (referência docente)</strong>
+                    <span style="white-space:pre-wrap">{{ q.respostaEsperada }}</span>
+                  </div>
+                } @else {
+                  <div class="at-paper-lines" aria-label="Espaço pautado da prova">
+                    <div class="at-paper-line"></div>
+                    <div class="at-paper-line"></div>
+                    <div class="at-paper-line"></div>
+                    <div class="at-paper-line"></div>
+                  </div>
+                }
               }
-            </dl>
+            </div>
           </div>
           <div class="at-modal-footer">
+            @if (!auth.isAdmin()) {
+              <button type="button" class="at-btn at-btn--outline at-btn--sm" (click)="duplicarDoDetalhe(q)">Duplicar questão</button>
+            }
+            @if (podeEditar(q)) {
+              <button type="button" class="at-btn at-btn--outline at-btn--sm" (click)="editarDoDetalhe(q)">Editar</button>
+            }
             <button type="button" class="at-btn at-btn--primary at-btn--sm" (click)="detalhe.set(null)">Fechar</button>
           </div>
         </div>
@@ -338,20 +590,34 @@ export class QuestoesComponent implements OnInit {
   readonly editId = signal<number | null>(null);
   readonly editandoQuestaoEmUso = signal(false);
   readonly detalhe = signal<Questao | null>(null);
+  readonly exibirGabarito = signal(true);
+  readonly modoVisao = signal<'cards' | 'tabela'>('cards');
   readonly todasDisciplinas = signal<Disciplina[]>([]);
   readonly resumo = signal<QuestaoResumo>({ total: 0, abertas: 0, multiplaEscolha: 0 });
   readonly pagina = signal<PageResponse<Questao>>({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true });
 
   readonly disciplinasPermitidas = computed(() => {
-    if (this.auth.isAdmin()) return this.todasDisciplinas();
+    const isAdmin = this.auth.isAdmin();
+    const todas = this.todasDisciplinas();
     const ids = this.auth.currentUser()?.disciplinaIds ?? [];
-    return this.todasDisciplinas().filter(d => ids.includes(d.id));
+    if (isAdmin) return todas;
+    return todas.filter(d => ids.includes(d.id));
+  });
+
+  readonly proporcaoResumo = computed(() => {
+    const r = this.resumo();
+    if (!r.total) return { pctMultipla: 0, pctAbertas: 0 };
+    const pctMultipla = Math.round((r.multiplaEscolha / r.total) * 100);
+    return { pctMultipla, pctAbertas: 100 - pctMultipla };
   });
 
   filtroQ = '';
   filtroDisciplinaId = '';
   filtroTipo = '';
   filtroDificuldade = '';
+  filtroSomenteMinhas = false;
+  sortBy = 'id';
+  sortDir: 'asc' | 'desc' = 'desc';
   page = 0;
   size = 10;
 
@@ -374,7 +640,7 @@ export class QuestoesComponent implements OnInit {
     this.route.queryParamMap.subscribe(params => {
       const q = params.get('q');
       if (q !== null) this.filtroQ = q;
-      if (params.get('novo') === 'true') this.abrirNovo();
+      if (params.get('novo') === 'true' && !this.auth.isAdmin()) this.abrirNovo();
       this.carregar();
     });
   }
@@ -387,34 +653,120 @@ export class QuestoesComponent implements OnInit {
       tipo: this.filtroTipo,
       dificuldade: this.filtroDificuldade,
       q: this.filtroQ,
+      somenteMinhas: this.filtroSomenteMinhas,
       page: this.page,
-      size: this.size
+      size: this.size,
+      sortBy: this.sortBy,
+      sortDir: this.sortDir
     }).subscribe({
       next: res => { this.pagina.set(res); this.loading.set(false); },
       error: () => this.loading.set(false)
     });
   }
 
+  temFiltrosAtivos(): boolean {
+    return Boolean(this.filtroQ.trim() || this.filtroDisciplinaId || this.filtroTipo || this.filtroDificuldade || this.filtroSomenteMinhas);
+  }
+
+  ordenacaoAtual(): string {
+    return `${this.sortBy}:${this.sortDir}`;
+  }
+
+  aplicarOrdenacaoSelect(val: string): void {
+    const [campo, dir] = val.split(':');
+    this.sortBy = campo || 'id';
+    this.sortDir = dir === 'asc' ? 'asc' : 'desc';
+    this.page = 0;
+    this.carregar();
+  }
+
+  alternarOrdenacao(campo: string): void {
+    if (this.sortBy === campo) {
+      this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortBy = campo;
+      this.sortDir = campo === 'id' ? 'desc' : 'asc';
+    }
+    this.page = 0;
+    this.carregar();
+  }
+
+  sortIcon(campo: string): string {
+    if (this.sortBy !== campo) return '⇅';
+    return this.sortDir === 'asc' ? '↑' : '↓';
+  }
+
   buscar(): void { this.page = 0; this.carregar(); }
-  limpar(): void { this.filtroQ = ''; this.filtroDisciplinaId = ''; this.filtroTipo = ''; this.filtroDificuldade = ''; this.page = 0; this.carregar(); }
+
+  limpar(): void {
+    this.filtroQ = '';
+    this.filtroDisciplinaId = '';
+    this.filtroTipo = '';
+    this.filtroDificuldade = '';
+    this.filtroSomenteMinhas = false;
+    this.sortBy = 'id';
+    this.sortDir = 'desc';
+    this.page = 0;
+    this.carregar();
+  }
+
   mudarPagina(p: number): void { this.page = p; this.carregar(); }
   mudarTamanho(s: number): void { this.size = s; this.page = 0; this.carregar(); }
 
   podeEditar(q: Questao): boolean {
-    return this.auth.isAdmin() || q.autorId === this.auth.currentUser()?.id;
+    return !this.auth.isAdmin() && q.autorId === this.auth.currentUser()?.id;
+  }
+
+  abrirDetalhe(q: Questao): void {
+    this.exibirGabarito.set(true);
+    this.detalhe.set(q);
+  }
+
+  editarDoDetalhe(q: Questao): void {
+    this.detalhe.set(null);
+    this.abrirEditar(q);
+  }
+
+  duplicarDoDetalhe(q: Questao): void {
+    this.detalhe.set(null);
+    this.duplicar(q);
   }
 
   abrirNovo(): void {
     this.editId.set(null);
     this.editandoQuestaoEmUso.set(false);
     this.form.controls.disciplinaId.enable();
-    this.form.patchValue({ disciplinaId: 0, tipo: 'MULTIPLA_ESCOLHA', dificuldade: 'MEDIA', enunciado: '', respostaEsperada: '' });
+    const defaultDisc = this.disciplinasPermitidas().length === 1 ? this.disciplinasPermitidas()[0].id : 0;
+    this.form.patchValue({ disciplinaId: defaultDisc, tipo: 'MULTIPLA_ESCOLHA', dificuldade: 'MEDIA', enunciado: '', respostaEsperada: '' });
     this.alternativasArray.clear();
     this.adicionarAlternativa('', true);
     this.adicionarAlternativa('', false);
     this.adicionarAlternativa('', false);
     this.adicionarAlternativa('', false);
     this.modalAberto.set(true);
+  }
+
+  duplicar(q: Questao): void {
+    const podeNaDisciplina = this.disciplinasPermitidas().some(d => d.id === q.disciplinaId);
+    this.editId.set(null);
+    this.editandoQuestaoEmUso.set(false);
+    this.form.controls.disciplinaId.enable();
+    this.form.patchValue({
+      disciplinaId: podeNaDisciplina ? q.disciplinaId : 0,
+      tipo: q.tipo,
+      dificuldade: q.dificuldade,
+      enunciado: q.enunciado,
+      respostaEsperada: q.respostaEsperada || ''
+    });
+    this.alternativasArray.clear();
+    if (q.tipo === 'MULTIPLA_ESCOLHA' && q.alternativas.length > 0) {
+      q.alternativas.forEach(a => this.adicionarAlternativa(a.texto, a.correta));
+    } else {
+      this.adicionarAlternativa('', true);
+      this.adicionarAlternativa('', false);
+    }
+    this.modalAberto.set(true);
+    this.toast.info('Cópia preenchida. Ajuste o conteúdo e salve como nova questão.');
   }
 
   abrirEditar(q: Questao): void {
@@ -442,10 +794,13 @@ export class QuestoesComponent implements OnInit {
     this.modalAberto.set(true);
   }
 
-  onTipoChange(): void {
-    if (this.form.controls.tipo.value === 'MULTIPLA_ESCOLHA' && this.alternativasArray.length < 2) {
+  selecionarTipo(tipo: TipoQuestao): void {
+    this.form.controls.tipo.setValue(tipo);
+    if (tipo === 'MULTIPLA_ESCOLHA' && this.alternativasArray.length < 2) {
       this.alternativasArray.clear();
       this.adicionarAlternativa('', true);
+      this.adicionarAlternativa('', false);
+      this.adicionarAlternativa('', false);
       this.adicionarAlternativa('', false);
     }
   }
@@ -509,7 +864,7 @@ export class QuestoesComponent implements OnInit {
       next: () => {
         this.salvando.set(false);
         this.modalAberto.set(false);
-        this.toast.success(id ? 'Questão atualizada!' : 'Questão cadastrada!');
+        this.toast.success(id ? 'Questão atualizada.' : 'Questão cadastrada.');
         this.carregar();
       },
       error: (err: HttpErrorResponse) => {
@@ -529,11 +884,15 @@ export class QuestoesComponent implements OnInit {
     this.service.excluir(q.id).subscribe({
       next: () => {
         if (this.pagina().content.length === 1 && this.page > 0) this.page--;
-        this.toast.success('Questão excluída!');
+        this.toast.success('Questão excluída.');
         this.carregar();
       },
       error: (err: HttpErrorResponse) => notifyApiError(this.toast, err, 'Não foi possível excluir a questão.')
     });
+  }
+
+  letra(idx: number): string {
+    return String.fromCharCode(65 + idx);
   }
 
   difLabel(d: NivelDificuldade): string {

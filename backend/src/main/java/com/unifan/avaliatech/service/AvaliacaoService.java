@@ -85,12 +85,12 @@ public class AvaliacaoService {
 
     @Transactional
     public AvaliacaoResponse criar(AvaliacaoRequest request, AuthenticatedUser currentUser) {
-        Usuario autor = usuarioRepository.findById(currentUser.id())
+        Usuario autor = usuarioRepository.findWithVinculosById(currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário autenticado não encontrado."));
 
         Avaliacao avaliacao = new Avaliacao();
         avaliacao.setAutor(autor);
-        preencherAvaliacao(avaliacao, request, true);
+        preencherAvaliacao(avaliacao, request, autor, true);
 
         Avaliacao salva = avaliacaoRepository.save(avaliacao);
         atividadeService.registrar(TipoAtividade.AVALIACAO, "Nova avaliação criada", salva.getTitulo() + " · " + salva.getDisciplina().getNome(), autor.getId());
@@ -100,7 +100,9 @@ public class AvaliacaoService {
     @Transactional
     public AvaliacaoResponse atualizar(Long id, AvaliacaoRequest request, AuthenticatedUser currentUser) {
         Avaliacao avaliacao = buscarDetalhadaComPermissao(id, currentUser);
-        preencherAvaliacao(avaliacao, request, false);
+        Usuario autor = usuarioRepository.findWithVinculosById(currentUser.id())
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário autenticado não encontrado."));
+        preencherAvaliacao(avaliacao, request, autor, false);
 
         Avaliacao salva = avaliacaoRepository.save(avaliacao);
         atividadeService.registrar(TipoAtividade.AVALIACAO, "Avaliação atualizada", salva.getTitulo(), salva.getAutor().getId());
@@ -134,7 +136,7 @@ public class AvaliacaoService {
         return avaliacao;
     }
 
-    private void preencherAvaliacao(Avaliacao avaliacao, AvaliacaoRequest request, boolean isCriacao) {
+    private void preencherAvaliacao(Avaliacao avaliacao, AvaliacaoRequest request, Usuario autor, boolean isCriacao) {
         Curso curso = cursoService.buscarEntidade(request.cursoId());
         if (!curso.isAtivo() && (isCriacao || avaliacao.getCurso() == null || !avaliacao.getCurso().getId().equals(curso.getId()))) {
             throw new BusinessException("Não é possível vincular um curso inativo à avaliação.");
@@ -144,6 +146,13 @@ public class AvaliacaoService {
 
         if (!disciplina.getCurso().getId().equals(curso.getId())) {
             throw new BusinessException("A disciplina selecionada não pertence ao curso informado.");
+        }
+
+        boolean vinculado = autor.getDisciplinas().stream()
+                .anyMatch(d -> d.getId().equals(disciplina.getId()));
+        if (!vinculado) {
+            throw new ForbiddenOperationException(
+                    "Você precisa estar associado à disciplina \"" + disciplina.getNome() + "\" para criar ou editar avaliações nela.");
         }
 
         TemplateAvaliacao template = null;

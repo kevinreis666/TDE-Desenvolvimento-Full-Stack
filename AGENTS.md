@@ -18,8 +18,8 @@ Ele resolve a fragmentação na criação de provas acadêmicas: garante control
 
 - **Identidade:** AvaliaTech (`#0B1B3A` navy, `#1463E8` brand blue, tipografia `Plus Jakarta Sans` + `DM Sans`).
 - **Perfis de usuário:**
-  - `ADMIN`: gestão completa de usuários, cursos, disciplinas, questões, avaliações, templates e visão global do dashboard.
-  - `AUTOR` (docente): consulta cursos/disciplinas/templates, cria questões apenas em disciplinas às quais está associado, edita/exclui somente suas questões e gerencia/exporta PDF apenas das próprias avaliações.
+  - `ADMIN`: gestão exclusiva de usuários, cursos, disciplinas e templates; consulta global de avaliações (e PDFs), banco de questões e dashboard.
+  - `AUTOR` (docente): consulta cursos/disciplinas/templates, cria/organiza questões e avaliações apenas nas disciplinas às quais está associado, define pontuações e gera provas em PDF das próprias avaliações.
 - **Inicialização limpa (`DataSeeder`):** o banco inicia sem dados fictícios, criando apenas 1 `ADMIN` inicial quando a tabela `usuarios` está vazia (`admin@avaliatech.edu.br` / `admin123`, sobrescrevível por variáveis de ambiente).
 - **Regras completas de domínio (AV2):** ver [docs/REGRAS_DE_NEGOCIO.md](./docs/REGRAS_DE_NEGOCIO.md).
 
