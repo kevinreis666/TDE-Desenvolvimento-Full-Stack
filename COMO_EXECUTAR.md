@@ -15,6 +15,12 @@ Sistema web completo de Gestão de Avaliações Acadêmicas dividido em duas apl
 
 ---
 
+## Início com 1 Clique no Windows (`.bat`)
+
+Na raiz do projeto, dê um duplo clique em **`iniciar-avaliatech.bat`** (ou execute `.\iniciar-avaliatech.bat` no terminal). O script verifica Maven/Node, instala `node_modules` automaticamente caso ainda não exista, inicia o backend (`:8080`) e o frontend (`:4200`) em janelas separadas e abre `http://localhost:4200` no navegador assim que estiver pronto.
+
+---
+
 ## 1. Executar o Backend (`http://localhost:8080`)
 
 Por padrão, o backend persiste os dados em disco no banco relacional em arquivo (`backend/data/avaliatech.mv.db` em modo de compatibilidade PostgreSQL), sem exigir configuração manual.

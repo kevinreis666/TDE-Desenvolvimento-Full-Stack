@@ -144,7 +144,9 @@ public class AvaliacaoService {
 
         Disciplina disciplina = disciplinaService.buscarEntidade(request.disciplinaId());
 
-        if (!disciplina.getCurso().getId().equals(curso.getId())) {
+        boolean pertenceAoCurso = disciplina.getCursos().stream()
+                .anyMatch(c -> c.getId().equals(curso.getId()));
+        if (!pertenceAoCurso) {
             throw new BusinessException("A disciplina selecionada não pertence ao curso informado.");
         }
 

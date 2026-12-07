@@ -32,6 +32,7 @@ TDE-Desenvolvimento-Full-Stack/
 ├── AGENTS.md                        # Este guia central para agentes
 ├── README.md                        # Visão geral do projeto e links principais
 ├── COMO_EXECUTAR.md                 # Execução local, bancos (H2/Postgres/MySQL), testes e build
+├── iniciar-avaliatech.bat           # Script Windows para iniciar backend + frontend e abrir o navegador
 ├── docker-compose.yml               # Container PostgreSQL 16 opcional
 ├── docs/                            # Documentação técnica detalhada por assunto
 │   ├── ARQUITETURA.md               # Topologia, camadas, JWT, bancos, storage e PDF

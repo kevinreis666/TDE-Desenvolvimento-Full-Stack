@@ -36,7 +36,7 @@ public interface QuestaoRepository extends JpaRepository<Questao, Long> {
     List<java.time.LocalDateTime> findCriadoEmDesdePorDisciplinas(@Param("desde") java.time.LocalDateTime desde,
                                                                   @Param("disciplinaIds") Collection<Long> disciplinaIds);
 
-    @EntityGraph(attributePaths = {"disciplina", "disciplina.curso", "autor", "alternativas"})
+    @EntityGraph(attributePaths = {"disciplina", "disciplina.cursos", "autor", "alternativas"})
     Optional<Questao> findDetailedById(Long id);
 
     @Query("""

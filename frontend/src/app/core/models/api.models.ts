@@ -83,6 +83,7 @@ export interface Disciplina {
   descricao?: string;
   cargaHoraria: number;
   turno: TurnoDisciplina;
+  cursos: VinculoResumo[];
   cursoId: number;
   cursoNome: string;
   criadoEm: string;

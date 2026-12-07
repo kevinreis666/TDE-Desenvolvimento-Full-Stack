@@ -685,7 +685,7 @@ export class AvaliacoesComponent implements OnInit, OnDestroy {
     const cursoId = Number(this.filtroCursoSelecionado());
     const todas = this.todasDisciplinas();
     if (!cursoId) return todas;
-    return todas.filter(d => d.cursoId === cursoId);
+    return todas.filter(d => (d.cursos?.some(c => c.id === cursoId) ?? false) || d.cursoId === cursoId);
   });
 
   readonly mediaQuestoesPagina = computed(() => {

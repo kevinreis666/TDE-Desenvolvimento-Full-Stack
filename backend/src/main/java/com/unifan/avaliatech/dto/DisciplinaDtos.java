@@ -1,7 +1,10 @@
 package com.unifan.avaliatech.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
 
+import com.unifan.avaliatech.dto.UsuarioDtos.VinculoResumo;
 import com.unifan.avaliatech.entity.TurnoDisciplina;
 
 import jakarta.validation.constraints.Min;
@@ -23,9 +26,19 @@ public final class DisciplinaDtos {
             Integer cargaHoraria,
             @NotNull(message = "Turno é obrigatório")
             TurnoDisciplina turno,
-            @NotNull(message = "Curso é obrigatório")
-            Long cursoId
-    ) {}
+            Long cursoId,
+            List<Long> cursoIds
+    ) {
+        public List<Long> resolverCursoIds() {
+            if (cursoIds != null && !cursoIds.isEmpty()) {
+                return cursoIds.stream().filter(Objects::nonNull).distinct().toList();
+            }
+            if (cursoId != null) {
+                return List.of(cursoId);
+            }
+            return List.of();
+        }
+    }
 
     public record DisciplinaResponse(
             Long id,
@@ -33,6 +46,7 @@ public final class DisciplinaDtos {
             String descricao,
             Integer cargaHoraria,
             TurnoDisciplina turno,
+            List<VinculoResumo> cursos,
             Long cursoId,
             String cursoNome,
             LocalDateTime criadoEm

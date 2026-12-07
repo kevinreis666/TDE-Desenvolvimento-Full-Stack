@@ -19,6 +19,8 @@ public interface AvaliacaoRepository extends JpaRepository<Avaliacao, Long> {
 
     boolean existsByDisciplinaId(Long disciplinaId);
 
+    boolean existsByDisciplinaIdAndCursoId(Long disciplinaId, Long cursoId);
+
     boolean existsByAutorId(Long autorId);
 
     boolean existsByTemplateId(Long templateId);

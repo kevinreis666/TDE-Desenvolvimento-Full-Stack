@@ -91,7 +91,7 @@ public class CursoService {
     @Transactional
     public void excluir(Long id) {
         Curso curso = buscarEntidade(id);
-        if (disciplinaRepository.existsByCursoId(id)) {
+        if (disciplinaRepository.existsByCursosId(id)) {
             throw new ConflictException("Não é possível excluir o curso pois existem disciplinas vinculadas a ele.");
         }
         if (usuarioRepository.existsByCursosId(id)) {
@@ -115,7 +115,7 @@ public class CursoService {
                 c.getDescricao(),
                 c.getFormato(),
                 c.isAtivo(),
-                disciplinaRepository.countByCursoId(c.getId()),
+                disciplinaRepository.countByCursosId(c.getId()),
                 c.getCriadoEm()
         );
     }

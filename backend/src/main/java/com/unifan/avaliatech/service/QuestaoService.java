@@ -1,6 +1,7 @@
 package com.unifan.avaliatech.service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -17,6 +18,7 @@ import com.unifan.avaliatech.dto.QuestaoDtos.QuestaoRequest;
 import com.unifan.avaliatech.dto.QuestaoDtos.QuestaoResponse;
 import com.unifan.avaliatech.dto.QuestaoDtos.QuestaoResumoResponse;
 import com.unifan.avaliatech.entity.Alternativa;
+import com.unifan.avaliatech.entity.Curso;
 import com.unifan.avaliatech.entity.Disciplina;
 import com.unifan.avaliatech.entity.NivelDificuldade;
 import com.unifan.avaliatech.entity.Questao;
@@ -251,6 +253,13 @@ public class QuestaoService {
                 alts.add(new AlternativaResponse(a.getId(), a.getTexto(), a.isCorreta(), a.getOrdem()));
             }
         }
+        List<Curso> cursosDisciplina = q.getDisciplina().getCursos().stream()
+                .sorted(Comparator.comparing(Curso::getNome, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        Long primeiroCursoId = cursosDisciplina.isEmpty() ? null : cursosDisciplina.getFirst().getId();
+        String cursosNome = cursosDisciplina.stream()
+                .map(Curso::getNome)
+                .collect(Collectors.joining(", "));
         return new QuestaoResponse(
                 q.getId(),
                 q.getEnunciado(),
@@ -259,8 +268,8 @@ public class QuestaoService {
                 q.getRespostaEsperada(),
                 q.getDisciplina().getId(),
                 q.getDisciplina().getNome(),
-                q.getDisciplina().getCurso().getId(),
-                q.getDisciplina().getCurso().getNome(),
+                primeiroCursoId,
+                cursosNome,
                 q.getAutor().getId(),
                 q.getAutor().getNome(),
                 alts,

@@ -67,8 +67,8 @@ Base URL padrão em desenvolvimento: `http://localhost:8080/api`.
 | `GET` | `/api/disciplinas` | Autenticado | Lista paginada. Filtros: `cursoId`, `turno`, `q`. |
 | `GET` | `/api/disciplinas/resumo` | Autenticado | Contadores `{ total, noturno, vespertino, outros }`. |
 | `GET` | `/api/disciplinas/{id}` | Autenticado | Busca disciplina por ID. |
-| `POST` | `/api/disciplinas` | `ADMIN` | Cria disciplina vinculada a um curso (`201 Created`). |
-| `PUT` | `/api/disciplinas/{id}` | `ADMIN` | Atualiza disciplina (bloqueia troca de `cursoId` se houver avaliações vinculadas). |
+| `POST` | `/api/disciplinas` | `ADMIN` | Cria disciplina vinculada a um ou mais cursos (`cursoIds: [1, 2, ...]`, com compatibilidade para `cursoId`) (`201 Created`). |
+| `PUT` | `/api/disciplinas/{id}` | `ADMIN` | Atualiza disciplina e seus vínculos de cursos (`cursoIds`); permite adicionar cursos e bloqueia desvincular curso que já possua avaliações da disciplina (`409`). |
 | `DELETE` | `/api/disciplinas/{id}` | `ADMIN` | Exclui disciplina sem questões, avaliações ou usuários vinculados (`204`). |
 
 ---

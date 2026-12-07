@@ -1,5 +1,11 @@
 package com.unifan.avaliatech.service;
 
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -9,10 +15,12 @@ import com.unifan.avaliatech.dto.DisciplinaDtos.DisciplinaRequest;
 import com.unifan.avaliatech.dto.DisciplinaDtos.DisciplinaResponse;
 import com.unifan.avaliatech.dto.DisciplinaDtos.DisciplinaResumoResponse;
 import com.unifan.avaliatech.dto.PageResponse;
+import com.unifan.avaliatech.dto.UsuarioDtos.VinculoResumo;
 import com.unifan.avaliatech.entity.Curso;
 import com.unifan.avaliatech.entity.Disciplina;
 import com.unifan.avaliatech.entity.TipoAtividade;
 import com.unifan.avaliatech.entity.TurnoDisciplina;
+import com.unifan.avaliatech.exception.BusinessException;
 import com.unifan.avaliatech.exception.ConflictException;
 import com.unifan.avaliatech.exception.ResourceNotFoundException;
 import com.unifan.avaliatech.repository.AvaliacaoRepository;
@@ -67,31 +75,44 @@ public class DisciplinaService {
 
     @Transactional
     public DisciplinaResponse criar(DisciplinaRequest request) {
-        Curso curso = cursoService.buscarEntidade(request.cursoId());
+        Set<Curso> cursos = resolverCursosObrigatorios(request);
         Disciplina disc = new Disciplina();
         disc.setNome(request.nome().trim());
         disc.setDescricao(request.descricao() != null ? request.descricao().trim() : null);
         disc.setCargaHoraria(request.cargaHoraria());
         disc.setTurno(request.turno());
-        disc.setCurso(curso);
+        disc.setCursos(cursos);
 
         Disciplina salva = disciplinaRepository.save(disc);
-        atividadeService.registrar(TipoAtividade.DISCIPLINA, "Nova disciplina criada", salva.getNome() + " · " + curso.getNome());
+        String cursosResumo = cursos.stream()
+                .map(Curso::getNome)
+                .sorted()
+                .collect(Collectors.joining(", "));
+        atividadeService.registrar(TipoAtividade.DISCIPLINA, "Nova disciplina criada", salva.getNome() + " · " + cursosResumo);
         return toResponse(salva);
     }
 
     @Transactional
     public DisciplinaResponse atualizar(Long id, DisciplinaRequest request) {
         Disciplina disc = buscarEntidade(id);
-        if (!disc.getCurso().getId().equals(request.cursoId()) && avaliacaoRepository.existsByDisciplinaId(id)) {
-            throw new ConflictException("Não é possível alterar o curso desta disciplina pois ela já possui avaliações vinculadas.");
+        Set<Curso> novosCursos = resolverCursosObrigatorios(request);
+        Set<Long> novosIds = novosCursos.stream().map(Curso::getId).collect(Collectors.toSet());
+
+        // Só bloqueia remoção de curso que já possua avaliações vinculadas com esta disciplina
+        for (Curso cursoAtual : disc.getCursos()) {
+            if (!novosIds.contains(cursoAtual.getId())
+                    && avaliacaoRepository.existsByDisciplinaIdAndCursoId(id, cursoAtual.getId())) {
+                throw new ConflictException(
+                        "Não é possível desvincular o curso \"" + cursoAtual.getNome()
+                                + "\" desta disciplina pois ela já possui avaliações vinculadas a ele.");
+            }
         }
-        Curso curso = cursoService.buscarEntidade(request.cursoId());
+
         disc.setNome(request.nome().trim());
         disc.setDescricao(request.descricao() != null ? request.descricao().trim() : null);
         disc.setCargaHoraria(request.cargaHoraria());
         disc.setTurno(request.turno());
-        disc.setCurso(curso);
+        disc.setCursos(novosCursos);
 
         Disciplina salva = disciplinaRepository.save(disc);
         atividadeService.registrar(TipoAtividade.DISCIPLINA, "Disciplina atualizada", salva.getNome());
@@ -114,19 +135,40 @@ public class DisciplinaService {
     }
 
     public Disciplina buscarEntidade(Long id) {
-        return disciplinaRepository.findById(id)
+        return disciplinaRepository.findWithCursosById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Disciplina não encontrada com ID " + id + "."));
     }
 
+    private Set<Curso> resolverCursosObrigatorios(DisciplinaRequest request) {
+        List<Long> ids = request.resolverCursoIds();
+        if (ids.isEmpty()) {
+            throw new BusinessException("Selecione pelo menos um curso para a disciplina.");
+        }
+        Set<Curso> cursos = new HashSet<>();
+        for (Long cursoId : ids) {
+            cursos.add(cursoService.buscarEntidade(cursoId));
+        }
+        return cursos;
+    }
+
     private DisciplinaResponse toResponse(Disciplina d) {
+        List<VinculoResumo> cursos = d.getCursos().stream()
+                .sorted(Comparator.comparing(Curso::getNome, String.CASE_INSENSITIVE_ORDER))
+                .map(c -> new VinculoResumo(c.getId(), c.getNome()))
+                .toList();
+        Long primeiroCursoId = cursos.isEmpty() ? null : cursos.getFirst().id();
+        String cursosNome = cursos.stream()
+                .map(VinculoResumo::nome)
+                .collect(Collectors.joining(", "));
         return new DisciplinaResponse(
                 d.getId(),
                 d.getNome(),
                 d.getDescricao(),
                 d.getCargaHoraria(),
                 d.getTurno(),
-                d.getCurso().getId(),
-                d.getCurso().getNome(),
+                cursos,
+                primeiroCursoId,
+                cursosNome,
                 d.getCriadoEm()
         );
     }

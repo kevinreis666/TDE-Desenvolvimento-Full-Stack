@@ -107,7 +107,7 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
             <tr>
               <th style="width:70px">ID</th>
               <th>Disciplina</th>
-              <th>Curso</th>
+              <th>Cursos</th>
               <th style="width:130px">Carga Horária</th>
               <th style="width:135px">Turno</th>
               <th class="text-end" style="width:130px">Ações</th>
@@ -124,7 +124,15 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
                     <span class="at-cell-primary">{{ d.nome }}</span>
                     @if (d.descricao) { <span class="at-cell-sub">{{ d.descricao }}</span> }
                   </td>
-                  <td>{{ d.cursoNome }}</td>
+                  <td>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                      @for (c of d.cursos; track c.id) {
+                        <span class="at-chip">{{ c.nome }}</span>
+                      } @empty {
+                        <span>{{ d.cursoNome }}</span>
+                      }
+                    </div>
+                  </td>
                   <td class="at-tabular">{{ d.cargaHoraria }}h</td>
                   <td>
                     <span class="at-badge" [class]="d.turno === 'NOTURNO' ? 'at-badge at-badge--purple' : 'at-badge at-badge--amber'">{{ d.turno }}</span>
@@ -187,15 +195,21 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
           <form [formGroup]="form" (ngSubmit)="salvar()">
             <div class="at-modal-body">
               <div class="at-form-group">
-                <label class="at-form-label">Curso *</label>
-                <select formControlName="cursoId" class="at-select">
-                  <option [ngValue]="0" disabled>Selecione um curso...</option>
+                <label class="at-form-label">Cursos vinculados ({{ selectedCursos().length }}) *</label>
+                <div class="at-chip-box">
                   @for (c of cursos(); track c.id) {
-                    <option [ngValue]="c.id">{{ c.nome }}</option>
+                    <label class="at-check-item">
+                      <input type="checkbox" [checked]="selectedCursos().includes(c.id)" (change)="toggleCurso(c.id)">
+                      <span>{{ c.nome }}@if (!c.ativo) { <small style="color:var(--ink-500)"> (Inativo)</small> }</span>
+                    </label>
+                  } @empty {
+                    <span class="at-field-hint" style="margin:0">Nenhum curso cadastrado.</span>
                   }
-                </select>
-                @if (form.controls.cursoId.touched && form.controls.cursoId.invalid) {
-                  <span class="at-field-error">Selecione o curso vinculado.</span>
+                </div>
+                @if (tentouSalvar() && selectedCursos().length === 0) {
+                  <span class="at-field-error">Selecione pelo menos um curso vinculado.</span>
+                } @else {
+                  <span class="at-field-hint">Uma disciplina pode pertencer a mais de um curso (ex.: Sistemas de Informação, ADS, Engenharia).</span>
                 }
               </div>
               <div class="at-form-group">
@@ -244,7 +258,18 @@ import { PaginationComponent } from '../../shared/components/pagination/paginati
           <div class="at-modal-body">
             <dl class="at-detail-list">
               <div class="at-detail-item"><dt>Nome</dt><dd>{{ d.nome }}</dd></div>
-              <div class="at-detail-item"><dt>Curso</dt><dd>{{ d.cursoNome }}</dd></div>
+              <div class="at-detail-item">
+                <dt>Cursos vinculados</dt>
+                <dd>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">
+                    @for (c of d.cursos; track c.id) {
+                      <span class="at-chip">{{ c.nome }}</span>
+                    } @empty {
+                      <span>{{ d.cursoNome }}</span>
+                    }
+                  </div>
+                </dd>
+              </div>
               <div class="at-detail-item"><dt>Carga Horária / Turno</dt><dd>{{ d.cargaHoraria }}h · {{ d.turno }}</dd></div>
               <div class="at-detail-item"><dt>Descrição</dt><dd>{{ d.descricao || 'Sem descrição' }}</dd></div>
             </dl>
@@ -268,10 +293,12 @@ export class DisciplinasComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly salvando = signal(false);
+  readonly tentouSalvar = signal(false);
   readonly modalAberto = signal(false);
   readonly editId = signal<number | null>(null);
   readonly detalhe = signal<Disciplina | null>(null);
   readonly cursos = signal<Curso[]>([]);
+  readonly selectedCursos = signal<number[]>([]);
   readonly resumo = signal<DisciplinaResumo>({ total: 0, noturno: 0, vespertino: 0, outrosTurnos: 0 });
   readonly pagina = signal<PageResponse<Disciplina>>({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true });
 
@@ -282,7 +309,6 @@ export class DisciplinasComponent implements OnInit {
   size = 10;
 
   readonly form = this.fb.nonNullable.group({
-    cursoId: [0, [Validators.required, Validators.min(1)]],
     nome: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     descricao: ['', [Validators.maxLength(500)]],
     cargaHoraria: [80, [Validators.required, Validators.min(1)]],
@@ -317,20 +343,36 @@ export class DisciplinasComponent implements OnInit {
 
   abrirNovo(): void {
     this.editId.set(null);
-    this.form.reset({ cursoId: 0, nome: '', descricao: '', cargaHoraria: 80, turno: 'NOTURNO' });
+    this.tentouSalvar.set(false);
+    this.selectedCursos.set([]);
+    this.form.reset({ nome: '', descricao: '', cargaHoraria: 80, turno: 'NOTURNO' });
     this.modalAberto.set(true);
   }
 
   abrirEditar(d: Disciplina): void {
     this.editId.set(d.id);
-    this.form.reset({ cursoId: d.cursoId, nome: d.nome, descricao: d.descricao || '', cargaHoraria: d.cargaHoraria, turno: d.turno });
+    this.tentouSalvar.set(false);
+    const ids = d.cursos?.length ? d.cursos.map(c => c.id) : (d.cursoId ? [d.cursoId] : []);
+    this.selectedCursos.set(ids);
+    this.form.reset({ nome: d.nome, descricao: d.descricao || '', cargaHoraria: d.cargaHoraria, turno: d.turno });
     this.modalAberto.set(true);
   }
 
+  toggleCurso(cursoId: number): void {
+    this.selectedCursos.update(list => list.includes(cursoId) ? list.filter(id => id !== cursoId) : [...list, cursoId]);
+  }
+
   salvar(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    this.tentouSalvar.set(true);
+    if (this.form.invalid || this.selectedCursos().length === 0) {
+      this.form.markAllAsTouched();
+      if (this.selectedCursos().length === 0) {
+        this.toast.error('Selecione pelo menos um curso para a disciplina.');
+      }
+      return;
+    }
     this.salvando.set(true);
-    const payload = this.form.getRawValue();
+    const payload = { ...this.form.getRawValue(), cursoIds: this.selectedCursos() };
     const id = this.editId();
     (id ? this.service.atualizar(id, payload) : this.service.criar(payload)).subscribe({
       next: () => {

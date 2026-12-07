@@ -9,7 +9,7 @@ export interface DisciplinaPayload {
   descricao?: string;
   cargaHoraria: number;
   turno: TurnoDisciplina;
-  cursoId: number;
+  cursoIds: number[];
 }
 
 @Injectable({ providedIn: 'root' })

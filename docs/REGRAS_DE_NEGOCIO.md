@@ -44,8 +44,8 @@ O **AvaliaTech** é uma plataforma acadêmica desenvolvida para a **UNIFAN (Cent
 
 ### 3.3 Cursos e Disciplinas (`CursoService`, `DisciplinaService`)
 - Um curso não pode ser excluído se houver disciplinas, usuários ou avaliações vinculados a ele (`409 Conflict`).
-- Uma disciplina pertence sempre a um curso e não pode ser excluída se houver questões, avaliações ou usuários vinculados (`409 Conflict`).
-- Não é permitido alterar o `cursoId` de uma disciplina que já possua avaliações vinculadas (`409 Conflict`), preservando a coerência curso ↔ disciplina nas avaliações existentes.
+- Uma disciplina pode estar vinculada a **um ou mais cursos** (relacionamento N:N em `disciplina_curso`, mínimo 1 curso obrigatório) e não pode ser excluída se houver questões, avaliações ou usuários vinculados (`409 Conflict`).
+- É permitido adicionar novos cursos a uma disciplina mesmo quando ela já possui avaliações; porém, não é permitido **desvincular** um curso de uma disciplina caso já existam avaliações vinculadas àquele par `(disciplina, curso)` (`409 Conflict`).
 
 ### 3.4 Banco de Questões (`QuestaoService`)
 - **Vínculo obrigatório para `AUTOR`:** um usuário `AUTOR` só pode visualizar, criar ou mover questões nas disciplinas associadas ao seu cadastro (`403 Forbidden` em acesso direto por ID ou criação fora do vínculo; listagem e resumo filtrados automaticamente às disciplinas vinculadas).
